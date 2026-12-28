@@ -23,6 +23,8 @@ import {
   startNewHand,
 } from './shared/pokerEngine.js';
 
+import { createMemoryFirestore } from './shared/memoryFirestore.js';
+
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
@@ -31,19 +33,101 @@ const firebaseConfig = fs.existsSync(firebaseConfigPath)
   ? JSON.parse(fs.readFileSync(firebaseConfigPath, 'utf8'))
   : {};
 
-const projectId = process.env.GOOGLE_CLOUD_PROJECT || firebaseConfig.projectId;
-const firestoreDatabaseId =
-  process.env.FIRESTORE_DATABASE_ID || firebaseConfig.firestoreDatabaseId || '(default)';
+let db = null;
+let storageMode = 'initializing';
+let storageDetail = '';
 
-const adminApp =
-  getApps().length > 0
-    ? getApps()[0]
-    : initializeApp(projectId ? { projectId } : {});
+async function detectGcpRuntimeProject() {
+  const envProj = process.env.GOOGLE_CLOUD_PROJECT || process.env.GCLOUD_PROJECT || '';
+  if (envProj) return envProj.trim();
+  try {
+    const res = await fetch(
+      'http://metadata.google.internal/computeMetadata/v1/project/project-id',
+      {
+        headers: { 'Metadata-Flavor': 'Google' },
+        signal: AbortSignal.timeout(600),
+      }
+    );
+    if (res.ok) return (await res.text()).trim();
+  } catch {
+    // Not running on GCP or metadata server unreachable
+  }
+  return '';
+}
 
-const db = getFirestore(adminApp, firestoreDatabaseId);
+async function initDatabase() {
+  if (process.env.USE_MEMORY_STORE === 'true') {
+    db = createMemoryFirestore();
+    storageMode = 'memory';
+    storageDetail = 'env-forced';
+    console.log(`[storage] mode=${storageMode} (${storageDetail})`);
+    return;
+  }
+
+  const runtimeProject = await detectGcpRuntimeProject();
+  const hasExplicitCreds = Boolean(process.env.GOOGLE_APPLICATION_CREDENTIALS);
+
+  if (!runtimeProject && !hasExplicitCreds) {
+    db = createMemoryFirestore();
+    storageMode = 'memory';
+    storageDetail = 'local-no-gcp-credentials';
+    console.log(`[storage] mode=${storageMode} (${storageDetail})`);
+    return;
+  }
+
+  // Never cross-project into firebase-applet-config.json when deployed inside a DIFFERENT GCP project
+  // (such as Google AI Studio's managed Cloud Run project).
+  const isSameProject =
+    Boolean(runtimeProject) &&
+    Boolean(firebaseConfig.projectId) &&
+    runtimeProject === firebaseConfig.projectId;
+  const targetProjectId = runtimeProject || firebaseConfig.projectId || undefined;
+  const targetDbId =
+    process.env.FIRESTORE_DATABASE_ID ||
+    (isSameProject ? firebaseConfig.firestoreDatabaseId : '(default)') ||
+    '(default)';
+
+  try {
+    const adminApp =
+      getApps().length > 0
+        ? getApps()[0]
+        : initializeApp(targetProjectId ? { projectId: targetProjectId } : {});
+    const candidateDb = getFirestore(adminApp, targetDbId);
+
+    // Probe Firestore access with a short timeout; gracefully fall back if DB is not provisioned or denied
+    await Promise.race([
+      candidateDb.collection('tables').limit(1).get(),
+      new Promise((_, reject) =>
+        setTimeout(() => reject(new Error('Firestore probe timed out')), 2500)
+      ),
+    ]);
+
+    db = candidateDb;
+    storageMode = 'firestore';
+    storageDetail = `${targetProjectId || 'default'}/${targetDbId}`;
+    console.log(`[storage] mode=${storageMode} (${storageDetail})`);
+  } catch (err) {
+    db = createMemoryFirestore();
+    storageMode = 'memory';
+    storageDetail = `fallback:${String(err?.message || err).slice(0, 90)}`;
+    console.warn(`[storage] Firestore unavailable (${storageDetail}); using real-time in-memory store`);
+  }
+}
+
+const dbReadyPromise = initDatabase();
 
 const app = express();
 app.use(express.json({ limit: '128kb' }));
+
+// Ensure storage layer is initialized before handling any API or SSE route
+app.use('/api/', async (_req, _res, next) => {
+  try {
+    await dbReadyPromise;
+    next();
+  } catch (err) {
+    next(err);
+  }
+});
 
 // Lightweight anti-flood rate limiter for state-mutating API calls
 const rateBuckets = new Map();
@@ -337,7 +421,7 @@ function sendClientSnapshot(client, hub) {
 // ============================================================================
 
 app.get('/api/health', (_req, res) => {
-  res.json({ ok: true, service: 'joker-holdem', ts: Date.now() });
+  res.json({ ok: true, service: 'joker-holdem', storage: storageMode, ts: Date.now() });
 });
 
 app.get('/api/tables', async (_req, res) => {
@@ -1603,7 +1687,7 @@ app.post('/api/tables/:code/messages', async (req, res) => {
       senderName: seat.name.slice(0, 32),
       text,
       kind,
-      createdAt: FieldValue.serverTimestamp(),
+      createdAt: storageMode === 'firestore' ? FieldValue.serverTimestamp() : Date.now(),
     });
 
     return res.status(201).json({ ok: true });
