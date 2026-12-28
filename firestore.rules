@@ -1,0 +1,41 @@
+rules_version = '2';
+
+// Assumed Data Model (Server-Mediated via firebase-admin in server.js):
+// - Collection tables (ID: 4-8 uppercase alphanumeric room code):
+//   Server-authoritative Texas Hold'em public table state (code, name, hostId, hostName, isPublic,
+//   status, street, smallBlind, bigBlind, startingChips, maxPlayers, handNumber, pot, currentBet,
+//   minRaise, dealerIndex, activeSeatIndex, playerIds: list<string>, seats: list<map>,
+//   communityCards: list<map>, pots: list<map>, winners: list<map>, actionLog: list<map>,
+//   turnDeadline: number, createdAt: number, updatedAt: number).
+// - Subcollection tables/{tableId}/messages/{messageId} (ID: auto-ID):
+//   Server-mediated in-room chat messages & quick emotes (tableId, ownerId, senderName, text,
+//   kind: 'chat'|'emote', createdAt: server timestamp).
+// - Collection tableSecrets (ID: {tableId}):
+//   Server-only shuffled deck, hidden hole cards, and per-seat capability keys.
+//
+// Access Matrix:
+// - All collections and subcollections (tables, tables/{tableId}/messages, tableSecrets, and fallback):
+//   Direct client read/write: DENIED (allow read, write: if false).
+//   The frontend contains no browser Firestore SDK calls; all reads, real-time SSE streams,
+//   room joins, poker actions, and chat writes go through server.js using Firebase Admin SDK
+//   with per-room seatKey capability verification.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /tables/{tableId} {
+      allow read, write: if false;
+
+      match /messages/{messageId} {
+        allow read, write: if false;
+      }
+    }
+
+    match /tableSecrets/{tableId} {
+      allow read, write: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

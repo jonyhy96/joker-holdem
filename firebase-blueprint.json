@@ -1,0 +1,192 @@
+{
+  "entities": {
+    "PokerTable": {
+      "title": "Poker Table",
+      "description": "Server-authoritative Texas Hold'em multiplayer room state (public cards, pot, seats, blinds, winners).",
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "description": "6-character uppercase room invite code.",
+          "maxLength": 8,
+          "pattern": "^[A-Z0-9]{4,8}$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Room display name.",
+          "maxLength": 48
+        },
+        "hostId": {
+          "type": "string",
+          "description": "Seat playerId of the room host.",
+          "maxLength": 64
+        },
+        "hostName": {
+          "type": "string",
+          "description": "Display name of the room host.",
+          "maxLength": 40
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Whether the room appears in the public lobby browser."
+        },
+        "status": {
+          "type": "string",
+          "description": "Room lifecycle state: waiting, playing, or showdown.",
+          "maxLength": 20
+        },
+        "street": {
+          "type": "string",
+          "description": "Current betting street: waiting, preflop, flop, turn, river, or showdown.",
+          "maxLength": 20
+        },
+        "smallBlind": {
+          "type": "number"
+        },
+        "bigBlind": {
+          "type": "number"
+        },
+        "startingChips": {
+          "type": "number"
+        },
+        "maxPlayers": {
+          "type": "number"
+        },
+        "handNumber": {
+          "type": "number"
+        },
+        "pot": {
+          "type": "number"
+        },
+        "currentBet": {
+          "type": "number"
+        },
+        "minRaise": {
+          "type": "number"
+        },
+        "dealerIndex": {
+          "type": "number"
+        },
+        "activeSeatIndex": {
+          "type": "number"
+        },
+        "playerIds": {
+          "type": "array"
+        },
+        "seats": {
+          "type": "array"
+        },
+        "communityCards": {
+          "type": "array"
+        },
+        "pots": {
+          "type": "array"
+        },
+        "winners": {
+          "type": "array"
+        },
+        "actionLog": {
+          "type": "array"
+        },
+        "createdAt": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "code",
+        "name",
+        "hostId",
+        "isPublic",
+        "status",
+        "street",
+        "smallBlind",
+        "bigBlind",
+        "startingChips",
+        "maxPlayers",
+        "handNumber",
+        "pot",
+        "playerIds",
+        "seats",
+        "communityCards",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TableSecret": {
+      "title": "Server-Only Table Deck and Private Hands",
+      "description": "Internal shuffled deck, private player hole cards, and per-seat capability keys; strictly inaccessible to clients.",
+      "type": "object",
+      "properties": {
+        "tableId": {
+          "type": "string",
+          "maxLength": 8
+        },
+        "handNumber": {
+          "type": "number"
+        },
+        "deck": {
+          "type": "array"
+        },
+        "holeCardsByUid": {
+          "type": "object"
+        },
+        "seatKeys": {
+          "type": "object"
+        },
+        "updatedAt": {
+          "type": "number"
+        }
+      },
+      "required": ["tableId", "handNumber", "deck", "holeCardsByUid", "seatKeys", "updatedAt"]
+    },
+    "TableMessage": {
+      "title": "Table Chat Message",
+      "description": "Real-time chat message or quick reaction posted inside a poker room via server API.",
+      "type": "object",
+      "properties": {
+        "tableId": {
+          "type": "string",
+          "maxLength": 8,
+          "pattern": "^[A-Z0-9]{4,8}$"
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "senderName": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "kind": {
+          "type": "string",
+          "maxLength": 16
+        },
+        "createdAt": {
+          "type": "timestamp"
+        }
+      },
+      "required": ["tableId", "ownerId", "senderName", "text", "kind", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/tables/{tableId}": {
+      "schema": "PokerTable",
+      "description": "Server-mediated multiplayer Texas Hold'em table state (Admin SDK only; direct client access denied)."
+    },
+    "/tables/{tableId}/messages/{messageId}": {
+      "schema": "TableMessage",
+      "description": "Server-mediated in-room chat messages and reactions (Admin SDK only; direct client access denied)."
+    },
+    "/tableSecrets/{tableId}": {
+      "schema": "TableSecret",
+      "description": "Server-only shuffled deck, hidden hole cards, and seat keys (Admin SDK only; direct client access denied)."
+    }
+  }
+}
