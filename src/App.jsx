@@ -524,6 +524,20 @@ export default function App() {
     [activeCode, playerId, activeSeatKey]
   );
 
+  const handleAskAiCoach = useCallback(async () => {
+    if (!activeCode || !activeSeatKey) return { error: '请先加入牌桌' };
+    try {
+      const data = await apiRequest(`/api/tables/${activeCode}/ai-coach`, {
+        method: 'POST',
+        body: { playerId, seatKey: activeSeatKey },
+      });
+      syncClock(data.serverTime);
+      return { analysis: data.analysis || null };
+    } catch (err) {
+      return { error: err.message || 'AI 教练暂时不可用' };
+    }
+  }, [activeCode, playerId, activeSeatKey, syncClock]);
+
   const handleSendMessage = async (text, kind = 'chat') => {
     if (!activeCode || !activeSeatKey) return;
     try {
@@ -718,6 +732,7 @@ export default function App() {
           onUseTimebank={handleUseTimebank}
           onResetWishes={handleResetWishes}
           onRollWinnerDice={handleRollWinnerDice}
+          onAskAiCoach={handleAskAiCoach}
           onOpenProfile={() => setShowProfileModal(true)}
           clockOffset={clockOffset}
         />

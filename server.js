@@ -24,6 +24,7 @@ import {
 } from './shared/pokerEngine.js';
 
 import { createMemoryFirestore } from './shared/memoryFirestore.js';
+import { generateAiCoachAnalysis, isGeminiConfigured } from './shared/aiDealer.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -421,7 +422,13 @@ function sendClientSnapshot(client, hub) {
 // ============================================================================
 
 app.get('/api/health', (_req, res) => {
-  res.json({ ok: true, service: 'joker-holdem', storage: storageMode, ts: Date.now() });
+  res.json({
+    ok: true,
+    service: 'joker-holdem',
+    storage: storageMode,
+    aiCoach: isGeminiConfigured() ? 'gemini' : 'engine',
+    ts: Date.now(),
+  });
 });
 
 app.get('/api/tables', async (_req, res) => {
@@ -1693,6 +1700,48 @@ app.post('/api/tables/:code/messages', async (req, res) => {
     return res.status(201).json({ ok: true });
   } catch (err) {
     return res.status(err.status || 500).json({ error: err.message || '发送消息失败' });
+  }
+});
+
+// AI Joker Poker Coach & Post-Hand Reviewer (strictly uses ONLY player's own cards + public board)
+const aiCoachCooldowns = new Map();
+app.post('/api/tables/:code/ai-coach', async (req, res) => {
+  try {
+    const code = sanitizeRoomCode(req.params.code);
+    const playerId = sanitizePlayerId(req.body?.playerId);
+    const seatKey = String(req.body?.seatKey || '');
+
+    const coolKey = `${code}:${playerId}`;
+    const now = Date.now();
+    const lastTs = aiCoachCooldowns.get(coolKey) || 0;
+    if (now - lastTs < 2000) {
+      return res.status(429).json({ error: '小丑教练正在思考中，请 2 秒后再试' });
+    }
+    aiCoachCooldowns.set(coolKey, now);
+
+    const tableRef = db.collection('tables').doc(code);
+    const secretRef = db.collection('tableSecrets').doc(code);
+    const [tableSnap, secretSnap] = await Promise.all([tableRef.get(), secretRef.get()]);
+    if (!tableSnap.exists || !secretSnap.exists) {
+      return res.status(404).json({ error: '房间不存在' });
+    }
+
+    const secret = secretSnap.data();
+    requireValidSeat(secret, playerId, seatKey);
+    const table = tableSnap.data();
+    const seat = (table.seats || []).find((s) => s.uid === playerId);
+    if (!seat) {
+      return res.status(403).json({ error: '你尚未入座该牌桌' });
+    }
+    if (table.status === 'waiting') {
+      return res.status(400).json({ error: '请先开始发牌，牌局中或结算后均可呼唤 AI 教练' });
+    }
+
+    const myCards = (secret.holeCardsByUid && secret.holeCardsByUid[playerId]) || seat.revealedCards || [];
+    const analysis = await generateAiCoachAnalysis(table, myCards, seat);
+    return res.json({ analysis, serverTime: Date.now() });
+  } catch (err) {
+    return res.status(err.status || 500).json({ error: err.message || 'AI 教练暂时不可用' });
   }
 });
 

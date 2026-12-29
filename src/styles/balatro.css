@@ -6089,3 +6089,176 @@ input {
   background: linear-gradient(90deg, #0369a1 0%, #0284c7 100%);
   border: 2px solid #7dd3fc;
 }
+
+/* ==========================================================================
+   Gemini AI Joker Coach Modal & Showdown Review CTA
+   ========================================================================== */
+
+.showdown-cta-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.btn-showdown-ai {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1.5px solid #c4b5fd;
+  background: linear-gradient(135deg, #4c1d95 0%, #6d28d9 100%);
+  color: #f5f3ff;
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 900;
+  cursor: pointer;
+  box-shadow: 0 2px 0 #2e1065, 0 0 12px rgba(139, 92, 246, 0.45);
+}
+
+.btn-showdown-ai:hover {
+  filter: brightness(1.12);
+}
+
+.ai-coach-modal {
+  max-width: 480px;
+}
+
+.ai-coach-loading,
+.ai-coach-error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 28px 16px;
+  text-align: center;
+  color: #e2e8f0;
+  font-size: 13px;
+}
+
+.ai-coach-spin {
+  animation: aiCoachSpin 1.1s linear infinite;
+}
+
+@keyframes aiCoachSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.ai-coach-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ai-coach-source-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.ai-source-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  background: rgba(56, 189, 248, 0.16);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  color: #bae6fd;
+}
+
+.ai-source-pill.is-gemini {
+  background: linear-gradient(90deg, rgba(124, 58, 237, 0.35), rgba(37, 99, 235, 0.35));
+  border-color: #c4b5fd;
+  color: #f5f3ff;
+}
+
+.ai-odds-pill {
+  font-size: 11px;
+  font-weight: 700;
+  color: #fde68a;
+  background: rgba(245, 158, 11, 0.16);
+  border: 1px solid rgba(251, 191, 36, 0.4);
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.ai-action-callout {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 11px 14px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.18) 0%, rgba(5, 150, 105, 0.25) 100%);
+  border: 2px solid #34d399;
+}
+
+.ai-callout-label {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #a7f3d0;
+}
+
+.ai-action-callout strong {
+  font-size: 16px;
+  color: #fff;
+}
+
+.ai-section-card {
+  padding: 10px 12px;
+  border-radius: 11px;
+  background: var(--panel-inset);
+  border: 1.5px solid var(--panel-border);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ai-section-card--wish {
+  border-color: rgba(250, 204, 21, 0.45);
+  background: rgba(245, 158, 11, 0.09);
+}
+
+.ai-section-head {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 900;
+  color: #f8fafc;
+}
+
+.ai-section-text {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #cbd5e1;
+}
+
+.ai-joker-quip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(124, 58, 237, 0.16);
+  border: 1px dashed rgba(196, 181, 253, 0.5);
+  color: #ede9fe;
+  font-size: 12px;
+}
+
+.ai-coach-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 2px;
+}
+

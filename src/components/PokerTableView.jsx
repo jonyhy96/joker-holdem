@@ -32,6 +32,7 @@ import {
 import PlayingCard from './PlayingCard.jsx';
 import ScoreboardModal from './ScoreboardModal.jsx';
 import WinnerDiceModal from './WinnerDiceModal.jsx';
+import AiCoachModal from './AiCoachModal.jsx';
 import { isImageAvatar } from '../api.js';
 import { sfx } from '../sound.js';
 
@@ -214,6 +215,7 @@ export default function PokerTableView({
   onUseTimebank,
   onResetWishes,
   onRollWinnerDice,
+  onAskAiCoach,
   onOpenProfile,
   clockOffset = 0,
 }) {
@@ -223,6 +225,10 @@ export default function PokerTableView({
   const [rebuyModalOpen, setRebuyModalOpen] = useState(false);
   const [diceModalOpen, setDiceModalOpen] = useState(false);
   const [allInConfirmOpen, setAllInConfirmOpen] = useState(false);
+  const [aiCoachOpen, setAiCoachOpen] = useState(false);
+  const [aiCoachLoading, setAiCoachLoading] = useState(false);
+  const [aiCoachData, setAiCoachData] = useState(null);
+  const [aiCoachError, setAiCoachError] = useState('');
   const [diceWaitRemainSec, setDiceWaitRemainSec] = useState(0);
   const [customRebuyInput, setCustomRebuyInput] = useState('');
   const autoOpenedDiceHandRef = useRef(-1);
@@ -234,6 +240,27 @@ export default function PokerTableView({
   const [eventBanner, setEventBanner] = useState(null);
   const [potBumpKey, setPotBumpKey] = useState(0);
   const [nowMs, setNowMs] = useState(() => Date.now());
+
+  const runAiCoach = async () => {
+    if (!onAskAiCoach) return;
+    setAiCoachLoading(true);
+    setAiCoachError('');
+    const res = await onAskAiCoach();
+    setAiCoachLoading(false);
+    if (res?.error) {
+      setAiCoachError(res.error);
+    } else if (res?.analysis) {
+      setAiCoachData(res.analysis);
+    }
+  };
+
+  const openAiCoach = () => {
+    sfx.playButton();
+    setChatOpen(false);
+    setMobileMenuOpen(false);
+    setAiCoachOpen(true);
+    runAiCoach();
+  };
 
   // Wish Card modal state: null | 'peek_opponent' | 'peek_board' | 'swap_card'
   const [activeWishModal, setActiveWishModal] = useState(null);
@@ -1043,6 +1070,23 @@ export default function PokerTableView({
 
           <div className="stage-top-right">
             <button
+              id="btn-open-ai-coach"
+              type="button"
+              disabled={table.status === 'waiting'}
+              className="btn-arcade btn-arcade--violet btn-arcade--sm"
+              onClick={openAiCoach}
+              title={
+                table.status === 'waiting'
+                  ? '发牌后可呼唤 AI 小丑教练'
+                  : table.status === 'showdown'
+                    ? 'AI 小丑牌局复盘'
+                    : 'AI 小丑战术参谋（不读对手暗牌）'
+              }
+            >
+              <Sparkles size={13} />
+              <span>AI</span>
+            </button>
+            <button
               id="btn-open-scoreboard"
               type="button"
               className="btn-arcade btn-arcade--gold btn-arcade--sm"
@@ -1432,21 +1476,32 @@ export default function PokerTableView({
                       </div>
                     </div>
 
-                    {canRollDiceNow && (
+                    <div className="showdown-cta-row">
+                      {canRollDiceNow && (
+                        <button
+                          id="btn-showdown-dice"
+                          type="button"
+                          disabled={busy}
+                          className="btn-showdown-dice"
+                          onClick={() => {
+                            sfx.playButton();
+                            setDiceModalOpen(true);
+                          }}
+                        >
+                          <Dices size={15} />
+                          <span>赢家特权 · 摇骰子抽道具卡</span>
+                        </button>
+                      )}
                       <button
-                        id="btn-showdown-dice"
+                        id="btn-showdown-ai-review"
                         type="button"
-                        disabled={busy}
-                        className="btn-showdown-dice"
-                        onClick={() => {
-                          sfx.playButton();
-                          setDiceModalOpen(true);
-                        }}
+                        className="btn-showdown-ai"
+                        onClick={openAiCoach}
                       >
-                        <Dices size={15} />
-                        <span>赢家特权 · 摇骰子抽道具卡</span>
+                        <Sparkles size={13} />
+                        <span>AI 复盘</span>
                       </button>
-                    )}
+                    </div>
 
                     {isEligibleForDice && !myDiceRoll && myTotalWishCards >= 3 && (
                       <div className="showdown-dice-cap">
@@ -2328,6 +2383,17 @@ export default function PokerTableView({
             </div>
           </div>
         </div>
+      )}
+
+      {aiCoachOpen && (
+        <AiCoachModal
+          loading={aiCoachLoading}
+          analysis={aiCoachData}
+          error={aiCoachError}
+          tableStatus={table.status}
+          onRefresh={runAiCoach}
+          onClose={() => setAiCoachOpen(false)}
+        />
       )}
     </div>
   );

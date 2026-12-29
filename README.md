@@ -1,57 +1,61 @@
-# 🃏 JOKER HOLD'EM — Balatro-Inspired Multiplayer Texas Hold'em
+# 🃏 JOKER HOLD'EM — AI-Powered Balatro × WePoker Multiplayer Texas Hold'em
 
-> **免登录即时联机德州扑克** · Balatro 街机美学 × WePoker 全环牌桌体验 · 运行于 **Google Cloud Run + Firestore Enterprise**
+> **Play Live**: [https://jokerpoker.ai.studio/](https://jokerpoker.ai.studio/)
+>
+> **免登录即时联机德州扑克** · Gemini AI 小丑战术教练 × Balatro 街机美学 × WePoker 全环牌桌 · 运行于 **Google AI Studio / Google Cloud Run**
 
-![Stack](https://img.shields.io/badge/Frontend-React%2019%20%2B%20Vite-38bdf8)
-![Backend](https://img.shields.io/badge/Backend-Node.js%20%2B%20Express%20%2B%20SSE-22c55e)
-![Database](https://img.shields.io/badge/Database-Cloud%20Firestore-f59e0b)
-![Hosting](https://img.shields.io/badge/Deploy-Google%20Cloud%20Run%20%2F%20AI%20Studio-6366f1)
+![Frontend](https://img.shields.io/badge/Frontend-React%2019%20%2B%20Vite-38bdf8)
+![AI](https://img.shields.io/badge/AI-Gemini%202.5%20Flash%20%2B%20GTO%20Engine-a855f7)
+![Backend](https://img.shields.io/badge/Backend-Node.js%2022%20%2B%20Express%20%2B%20SSE-22c55e)
+![Hosting](https://img.shields.io/badge/Live-Google%20AI%20Studio%20%2F%20Cloud%20Run-6366f1)
 
 ---
 
-## ✨ Core Features · 核心亮点
+## ✨ What Makes JOKER HOLD'EM Unique · 核心亮点
 
-- **🚀 Zero-Login Instant Rooms (免登录秒开房)**
-  - Create a room or join directly via a 6-character room code or `?room=CODE` invite link.
-  - Per-seat cryptographic `seatKey` + server-authoritative Firestore Admin SDK (`firestore.rules` denies all direct client DB reads/writes) prevents hole-card peeking or client tampering.
-- **🃏 Balatro × WePoker Full-Ring Table UI (小丑牌美学 × 极简全环桌面)**
-  - Supports up to **8 players simultaneously** on both desktop and mobile portrait screens without overlap.
-  - Crisp 2-zone playing card typography, 4-color deck toggle, luxury lounge backdrop, custom emoji/cropped photo avatars, and a fixed-height action dock so the table never jumps.
-- **🪄 3 Tactical Wish / Prop Cards (三大战术道具卡)**
-  - Each player starts with 3 one-time tactical cards usable anytime during an active hand (max 3 held):
+- **🤖 Gemini AI Joker Coach & Post-Hand Reviewer (`AI 战术参谋 & 毒舌复盘`)**
+  - Powered by **Google Gemini (`gemini-2.5-flash`)** with an instant deterministic **GTO Joker Tactical Engine** fallback when no API key is set.
+  - **Mid-Hand Tactical Advisor**: Computes pot odds, effective BB depth, hand tier, and custom Wish Card timing using **strictly the requesting player's own hole cards + public board** (100% anti-cheat compliant — never inspects opponents' hidden cards).
+  - **Post-Hand Showdown Review**: Delivers witty Balatro-style commentary and actionable poker takeaways after every hand.
+- **🪄 3 Tactical Wish / Prop Cards (`三大战术道具卡`)**
+  - Every player starts with 3 rare consumables usable anytime during an active hand (max 3 held):
     - `👁️ 窥牌卡 (Peek Opponent)`: Secretly inspect 1 unseen hole card of an active opponent.
     - `🔮 预知卡 (Peek Board)`: Privately foresee the next upcoming community card in the deck.
-    - `🌟 许愿卡 (Targeted Wish)`: Wish for a specific suit & rank to swap into your hand — if held by another player, the wish fails and the card is destroyed!
-- **🎲 Main-Pot Winner Custom Dice Bonus (主池赢家定制摇骰子抽卡)**
-  - Only Main Pot winners (`wonMainPot === true`, side-pot-only winners excluded) earn a bonus dice roll to draw 1–2 prop cards (capped at 3 held cards).
-  - Choose between **Standard Die (`1..6`)**, **Balanced Die (`2,2,3,4,5,5`)**, or **Gambler Die (`1,1,1,1,7`)** with big/small (+1 card), rare exact number (+2 cards), and Gambler `7` backlash rules.
-- **⏱️ 30s Turn Timer, 5× 15s Timebank & Anti-Cheat (30 秒思考计时 + 加时卡 + 防作弊)**
-  - Server-synced **30-second** turn timer with **5 Timebank cards** (+15s each) per match and automatic **check / fold** on timeout.
-  - **Anti-cheat protections**: server-side `savedPlayerState` prevents leave-and-rejoin card farming; mid-hand rebuys queue into `pendingRebuy` and credit only after hand settlement; rate limiting & strict server deadline checks.
-- **🏆 Live Scoreboard & Anytime Rebuy (实时积分榜与随时补码)**
-  - Up to **32 hands** per match with real-time net profit rankings, cumulative buy-ins, rebuy audit logs, and departed-player ledger.
-- **🔊 Rich Procedural Web Audio SFX (自研 Web Audio 合成音效)**
-  - Synthesized card deals, chip clinks, check knocks, all-in drops, wish shimmers, dice rattles, and self-actor SFX deduplication.
+    - `🌟 许愿卡 (Targeted Wish)`: Wish for a specific suit + rank to swap into your hand — if held by another player, the wish fails and the card is destroyed!
+- **🎲 Main-Pot Winner Custom Dice Bonus (`主池赢家定制摇骰子`)**
+  - Only Main Pot winners (`wonMainPot === true`, side-pot-only winners excluded) earn a custom dice roll to draw 1–2 prop cards (strictly capped at 3 held).
+  - Choose **Standard Die (`1..6`)**, **Balanced Die (`2,2,3,4,5,5`)**, or **Gambler Die (`1,1,1,1,7`)** with big/small (+1 card), rare exact hit (+2 cards), and Gambler `7` backlash rules.
+- **🚀 Zero-Login Instant Multiplayer (`免登录 6 位房间码秒开黑`)**
+  - Create or join rooms instantly via 6-character codes or `?room=CODE` invite links; fill empty seats with multi-style AI Joker bots (`Tight`, `Balanced`, `Aggressive`, `Tricky`).
+  - Up to **8 players simultaneously** on both desktop and mobile portrait viewports with zero overlap, custom emoji/cropped photo avatars, and a fixed-height action dock.
+- **⏱️ 30s Server-Synced Timer, 5× 15s Timebank & Anti-Cheat (`倒计时 + 加时卡 + 防作弊`)**
+  - Default **30-second** thinking clock synced via server timestamps, **5 Timebank cards** (+15s each), and automatic **check / fold** on timeout.
+  - **Server-authoritative anti-cheat**: per-seat cryptographic `seatKey`, `savedPlayerState` preventing leave-and-rejoin card resets, queued mid-hand `pendingRebuy` (credits after hand settlement), duplicate-peek prevention, and API rate limiting.
+- **🏆 Live Scoreboard, Anytime Rebuy & Procedural Web Audio SFX**
+  - Up to **32 hands** per match with live net-profit leaderboard, rebuy audit logs, and synthesized Web Audio sound effects with self-actor deduplication.
 
 ---
 
-## 🏗️ Architecture · 技术架构
+## 🏗️ Serverless Architecture · 技术架构
 
 ```text
-Browser (React 19 + Vite + Web Audio SFX)
-   │  REST API (/api/tables/*) + Server-Sent Events (/api/tables/:code/stream)
+Browser (React 19 + Vite + Procedural Web Audio SFX)
+   │  REST API (/api/tables/*) + Real-Time SSE (/api/tables/:code/stream)
    ▼
-Google Cloud Run (Node.js 22 + Express — server.js)
-   ├─ Authoritative Game Engine (shared/pokerEngine.js)
-   ├─ Per-Room SSE Hub & Server-Side Turn Timeout Scheduler
-   └─ Firebase Admin SDK (server-only access; firestore.rules blocks all direct client access)
-        ▼
-Cloud Firestore Enterprise (tables / tableSecrets / messages)
+Google Cloud Run / Google AI Studio (Node.js 22 + Express — server.js)
+   ├─ Authoritative Texas Hold'em Engine (shared/pokerEngine.js)
+   ├─ Gemini AI Joker Coach + GTO Fallback (shared/aiDealer.js)
+   ├─ Per-Room SSE Hub & Server-Side 30s Timeout Scheduler
+   └─ Auto-Detect Dual Storage Layer:
+        ├─ Cloud Firestore Enterprise (when provisioned in runtime GCP project)
+        └─ Real-Time Transactional In-Memory Store (shared/memoryFirestore.js, <2ms SSE)
 ```
 
 ---
 
-## 🚀 Run Locally · 本地运行
+## 🚀 Run Locally · 本地一键运行
+
+Works out of the box with **zero cloud setup or credentials required**:
 
 ```bash
 # 1. Install dependencies
@@ -63,23 +67,14 @@ npm run test:engine
 # 3. Build production frontend
 npm run build
 
-# 4. Start full-stack server (serves dist/ + /api/*)
+# 4. Start full-stack server (http://localhost:8080)
+# Optional: set GEMINI_API_KEY=your_key to enable live Gemini AI Coach
 npm start
 ```
 
 ### Environment Variables (Optional)
 
-By default `server.js` reads `firebase-applet-config.json`. You can override them in any environment (including Google AI Studio or Cloud Run):
-
 - `PORT`: HTTP port (default `8080`)
-- `GOOGLE_CLOUD_PROJECT`: Google Cloud Project ID
-- `FIRESTORE_DATABASE_ID`: Firestore database ID (default `(default)` or value in `firebase-applet-config.json`)
-
----
-
-## ☁️ Import into Google AI Studio & Publish to `*.ai.studio`
-
-1. Open [Google AI Studio](https://aistudio.google.com/) → **Build** mode.
-2. Click `+` in the prompt bar → **Import from GitHub** and select this repository.
-3. Link your Google Cloud / Firebase project (with Firestore enabled) or let AI Studio provision one and update `firebase-applet-config.json`.
-4. Click **Publish** to deploy to Cloud Run and claim your free `*.ai.studio` subdomain!
+- `GEMINI_API_KEY`: Enables live Gemini 2.5 Flash responses in the AI Joker Coach (automatically injected on Google AI Studio; falls back gracefully to the built-in GTO Joker Engine if unset)
+- `GOOGLE_CLOUD_PROJECT` / `FIRESTORE_DATABASE_ID`: Optional overrides for Cloud Firestore persistence
+- `USE_MEMORY_STORE=true`: Force in-memory real-time store
